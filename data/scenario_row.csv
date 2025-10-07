@@ -1,0 +1,2 @@
+threshold,approval_rate,approved_loans,bad_rate_among_approved,expected_charge_offs,profit_proxy,TN,FP,FN,TP
+0.43,0.9081961450582928,15502.0,0.11527544832924784,1480.8808852959937,602.0964947040065,13715.0,759.0,1787.0,808.0

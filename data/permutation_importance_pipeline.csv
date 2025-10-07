@@ -1,0 +1,9 @@
+feature,perm_importance
+borrower_state,0.004452516257542849
+open_credit_lines,-0.001189290526685849
+term_months,-0.006514734313668102
+employment_status,-0.007247056066553459
+borrower_rate,-0.012648661315835774
+prosper_rating_alpha,-0.014757747964145574
+prosper_score,-0.017347237682348172
+borrower_apr,-0.03784052961509173

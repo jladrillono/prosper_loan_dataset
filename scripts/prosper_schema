@@ -1,0 +1,1156 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 17.4
+-- Dumped by pg_dump version 17.4
+
+-- Started on 2025-10-05 09:09:29
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+DROP DATABASE IF EXISTS "Capstone_Classs";
+--
+-- TOC entry 5010 (class 1262 OID 50844)
+-- Name: Capstone_Classs; Type: DATABASE; Schema: -; Owner: -
+--
+
+CREATE DATABASE "Capstone_Classs" WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'English_United States.1252';
+
+
+\connect "Capstone_Classs"
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- TOC entry 6 (class 2615 OID 50845)
+-- Name: prosper; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA prosper;
+
+
+SET default_table_access_method = heap;
+
+--
+-- TOC entry 219 (class 1259 OID 50874)
+-- Name: prosper_typed; Type: TABLE; Schema: prosper; Owner: -
+--
+
+CREATE TABLE prosper.prosper_typed (
+    listing_key text,
+    listing_number bigint,
+    listing_created_at timestamp without time zone,
+    closed_date timestamp without time zone,
+    term_months integer,
+    loan_status text,
+    credit_grade text,
+    prosper_rating_alpha text,
+    prosper_rating_num numeric,
+    prosper_score numeric,
+    borrower_apr numeric,
+    borrower_rate numeric,
+    lender_yield numeric,
+    est_effective_yield numeric,
+    est_loss numeric,
+    est_return numeric,
+    borrower_state text,
+    occupation text,
+    employment_status text,
+    employment_status_months integer,
+    is_homeowner boolean,
+    currently_in_group boolean,
+    group_key text,
+    date_credit_pulled date,
+    fico_lower integer,
+    fico_upper integer,
+    first_recorded_credit_line date,
+    current_credit_lines integer,
+    open_credit_lines integer,
+    total_credit_lines_past_7y integer,
+    open_revolving_accounts integer,
+    open_revolving_monthly_payment numeric,
+    inquiries_last_6m integer,
+    total_inquiries integer,
+    current_delinquencies integer,
+    amount_delinquent numeric,
+    delinquencies_last_7y integer,
+    public_records_last_10y integer,
+    public_records_last_12m integer,
+    revolving_credit_balance numeric,
+    bankcard_utilization_pct numeric,
+    available_bankcard_credit numeric,
+    total_trades integer,
+    trades_never_delinquent_pct numeric,
+    trades_opened_last_6m integer,
+    dti_ratio numeric,
+    income_range_raw text,
+    income_verifiable boolean,
+    stated_monthly_income numeric,
+    loan_key text,
+    listing_category_id integer,
+    fico_mid integer,
+    listing_month timestamp without time zone,
+    row_id bigint NOT NULL
+);
+
+
+--
+-- TOC entry 230 (class 1259 OID 50949)
+-- Name: prosper_model_ready; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.prosper_model_ready AS
+ SELECT listing_key,
+    listing_number,
+    listing_created_at,
+    closed_date,
+    term_months,
+    loan_status,
+    credit_grade,
+    prosper_rating_alpha,
+    prosper_rating_num,
+    prosper_score,
+    borrower_apr,
+    borrower_rate,
+    lender_yield,
+    est_effective_yield,
+    est_loss,
+    est_return,
+    borrower_state,
+    occupation,
+    employment_status,
+    employment_status_months,
+    is_homeowner,
+    currently_in_group,
+    group_key,
+    date_credit_pulled,
+    fico_lower,
+    fico_upper,
+    first_recorded_credit_line,
+    current_credit_lines,
+    open_credit_lines,
+    total_credit_lines_past_7y,
+    open_revolving_accounts,
+    open_revolving_monthly_payment,
+    inquiries_last_6m,
+    total_inquiries,
+    current_delinquencies,
+    amount_delinquent,
+    delinquencies_last_7y,
+    public_records_last_10y,
+    public_records_last_12m,
+    revolving_credit_balance,
+    bankcard_utilization_pct,
+    available_bankcard_credit,
+    total_trades,
+    trades_never_delinquent_pct,
+    trades_opened_last_6m,
+    dti_ratio,
+    income_range_raw,
+    income_verifiable,
+    stated_monthly_income,
+    loan_key,
+    listing_category_id,
+    fico_mid,
+    listing_month,
+    row_id,
+        CASE
+            WHEN (loan_status ~~* '%charged%'::text) THEN 1
+            WHEN (loan_status ~~* '%default%'::text) THEN 1
+            WHEN (loan_status ~~* 'past due (91-120%'::text) THEN 1
+            WHEN (loan_status ~~* 'past due (>120%'::text) THEN 1
+            ELSE 0
+        END AS default_flag,
+    COALESCE(NULLIF(prosper_rating_alpha, ''::text), NULLIF(credit_grade, ''::text), (prosper_rating_num)::text) AS grade_alpha,
+    COALESCE(prosper_rating_num, (
+        CASE upper(COALESCE(NULLIF(prosper_rating_alpha, ''::text), NULLIF(credit_grade, ''::text)))
+            WHEN 'HR'::text THEN 1
+            WHEN 'E'::text THEN 2
+            WHEN 'D'::text THEN 3
+            WHEN 'C'::text THEN 4
+            WHEN 'B'::text THEN 5
+            WHEN 'A'::text THEN 6
+            WHEN 'AA'::text THEN 7
+            ELSE NULL::integer
+        END)::numeric) AS grade_order
+   FROM prosper.prosper_typed t;
+
+
+--
+-- TOC entry 231 (class 1259 OID 59036)
+-- Name: prosper_preorig; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.prosper_preorig AS
+ SELECT listing_key,
+    listing_number,
+    listing_created_at,
+    term_months,
+    credit_grade,
+    prosper_rating_alpha,
+    prosper_rating_num,
+    prosper_score,
+    borrower_apr,
+    borrower_rate,
+    lender_yield,
+    borrower_state,
+    occupation,
+    employment_status,
+    employment_status_months,
+    is_homeowner,
+    currently_in_group,
+    group_key,
+    income_range_raw,
+    income_verifiable,
+    stated_monthly_income,
+    dti_ratio,
+    date_credit_pulled,
+    fico_lower,
+    fico_upper,
+    fico_mid,
+    first_recorded_credit_line,
+    current_credit_lines,
+    open_credit_lines,
+    total_credit_lines_past_7y,
+    open_revolving_accounts,
+    open_revolving_monthly_payment,
+    inquiries_last_6m,
+    total_inquiries,
+    current_delinquencies,
+    amount_delinquent,
+    delinquencies_last_7y,
+    public_records_last_10y,
+    public_records_last_12m,
+    revolving_credit_balance,
+    bankcard_utilization_pct,
+    available_bankcard_credit,
+    total_trades,
+    trades_never_delinquent_pct,
+    trades_opened_last_6m,
+    est_effective_yield,
+    est_loss,
+    est_return,
+    listing_month,
+    row_id,
+    grade_alpha,
+    grade_order,
+    default_flag
+   FROM prosper.prosper_model_ready;
+
+
+--
+-- TOC entry 233 (class 1259 OID 59046)
+-- Name: mart_model_v1; Type: MATERIALIZED VIEW; Schema: prosper; Owner: -
+--
+
+CREATE MATERIALIZED VIEW prosper.mart_model_v1 AS
+ SELECT listing_key,
+    row_id,
+        CASE
+            WHEN (default_flag = ANY (ARRAY[0, 1])) THEN default_flag
+            ELSE NULL::integer
+        END AS default_flag,
+    term_months,
+    credit_grade,
+    prosper_rating_alpha,
+    prosper_rating_num,
+    prosper_score,
+    borrower_apr,
+    borrower_rate,
+    lender_yield,
+    borrower_state,
+    occupation,
+    employment_status,
+    employment_status_months,
+    is_homeowner,
+    currently_in_group,
+    group_key,
+    income_range_raw,
+    income_verifiable,
+    stated_monthly_income,
+    dti_ratio,
+    date_credit_pulled,
+    fico_lower,
+    fico_mid,
+    fico_upper,
+    first_recorded_credit_line,
+    current_credit_lines,
+    open_credit_lines,
+    total_credit_lines_past_7y,
+    open_revolving_accounts,
+    open_revolving_monthly_payment,
+    inquiries_last_6m,
+    total_inquiries,
+    current_delinquencies,
+    amount_delinquent,
+    delinquencies_last_7y,
+    public_records_last_10y,
+    public_records_last_12m,
+    revolving_credit_balance,
+    bankcard_utilization_pct,
+    available_bankcard_credit,
+    total_trades,
+    trades_never_delinquent_pct,
+    trades_opened_last_6m,
+    est_effective_yield,
+    est_loss,
+    est_return,
+    listing_created_at,
+    listing_month,
+    grade_alpha,
+    grade_order
+   FROM prosper.prosper_preorig
+  WHERE (default_flag IS NOT NULL)
+  WITH NO DATA;
+
+
+--
+-- TOC entry 234 (class 1259 OID 59213)
+-- Name: mart_key_buckets; Type: MATERIALIZED VIEW; Schema: prosper; Owner: -
+--
+
+CREATE MATERIALIZED VIEW prosper.mart_key_buckets AS
+ WITH k AS (
+         SELECT mart_model_v1.listing_key,
+            max(mart_model_v1.default_flag) AS default_flag
+           FROM prosper.mart_model_v1
+          WHERE (mart_model_v1.listing_key IS NOT NULL)
+          GROUP BY mart_model_v1.listing_key
+        )
+ SELECT listing_key,
+    default_flag,
+    ntile(100) OVER (PARTITION BY default_flag ORDER BY (md5(listing_key))) AS bucket
+   FROM k
+  WITH NO DATA;
+
+
+--
+-- TOC entry 235 (class 1259 OID 59249)
+-- Name: mart_model_v1_split; Type: MATERIALIZED VIEW; Schema: prosper; Owner: -
+--
+
+CREATE MATERIALIZED VIEW prosper.mart_model_v1_split AS
+ SELECT m.listing_key,
+    m.row_id,
+    m.default_flag,
+    m.term_months,
+    m.credit_grade,
+    m.prosper_rating_alpha,
+    m.prosper_rating_num,
+    m.prosper_score,
+    m.borrower_apr,
+    m.borrower_rate,
+    m.lender_yield,
+    m.borrower_state,
+    m.occupation,
+    m.employment_status,
+    m.employment_status_months,
+    m.is_homeowner,
+    m.currently_in_group,
+    m.group_key,
+    m.income_range_raw,
+    m.income_verifiable,
+    m.stated_monthly_income,
+    m.dti_ratio,
+    m.date_credit_pulled,
+    m.fico_lower,
+    m.fico_mid,
+    m.fico_upper,
+    m.first_recorded_credit_line,
+    m.current_credit_lines,
+    m.open_credit_lines,
+    m.total_credit_lines_past_7y,
+    m.open_revolving_accounts,
+    m.open_revolving_monthly_payment,
+    m.inquiries_last_6m,
+    m.total_inquiries,
+    m.current_delinquencies,
+    m.amount_delinquent,
+    m.delinquencies_last_7y,
+    m.public_records_last_10y,
+    m.public_records_last_12m,
+    m.revolving_credit_balance,
+    m.bankcard_utilization_pct,
+    m.available_bankcard_credit,
+    m.total_trades,
+    m.trades_never_delinquent_pct,
+    m.trades_opened_last_6m,
+    m.est_effective_yield,
+    m.est_loss,
+    m.est_return,
+    m.listing_created_at,
+    m.listing_month,
+    m.grade_alpha,
+    m.grade_order,
+    kb.bucket
+   FROM (prosper.mart_model_v1 m
+     JOIN prosper.mart_key_buckets kb ON ((m.listing_key = kb.listing_key)))
+  WITH NO DATA;
+
+
+--
+-- TOC entry 236 (class 1259 OID 59261)
+-- Name: mart_model_v1_part; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.mart_model_v1_part AS
+ SELECT listing_key,
+    row_id,
+    default_flag,
+    term_months,
+    credit_grade,
+    prosper_rating_alpha,
+    prosper_rating_num,
+    prosper_score,
+    borrower_apr,
+    borrower_rate,
+    lender_yield,
+    borrower_state,
+    occupation,
+    employment_status,
+    employment_status_months,
+    is_homeowner,
+    currently_in_group,
+    group_key,
+    income_range_raw,
+    income_verifiable,
+    stated_monthly_income,
+    dti_ratio,
+    date_credit_pulled,
+    fico_lower,
+    fico_mid,
+    fico_upper,
+    first_recorded_credit_line,
+    current_credit_lines,
+    open_credit_lines,
+    total_credit_lines_past_7y,
+    open_revolving_accounts,
+    open_revolving_monthly_payment,
+    inquiries_last_6m,
+    total_inquiries,
+    current_delinquencies,
+    amount_delinquent,
+    delinquencies_last_7y,
+    public_records_last_10y,
+    public_records_last_12m,
+    revolving_credit_balance,
+    bankcard_utilization_pct,
+    available_bankcard_credit,
+    total_trades,
+    trades_never_delinquent_pct,
+    trades_opened_last_6m,
+    est_effective_yield,
+    est_loss,
+    est_return,
+    listing_created_at,
+    listing_month,
+    grade_alpha,
+    grade_order,
+    bucket,
+        CASE
+            WHEN (bucket <= 70) THEN 'train'::text
+            WHEN (bucket <= 85) THEN 'valid'::text
+            ELSE 'test'::text
+        END AS part
+   FROM prosper.mart_model_v1_split;
+
+
+--
+-- TOC entry 218 (class 1259 OID 50846)
+-- Name: prosper_raw; Type: TABLE; Schema: prosper; Owner: -
+--
+
+CREATE TABLE prosper.prosper_raw (
+    "ListingKey" text,
+    "ListingNumber" text,
+    "ListingCreationDate" text,
+    "CreditGrade" text,
+    "Term" text,
+    "LoanStatus" text,
+    "ClosedDate" text,
+    "BorrowerAPR" text,
+    "BorrowerRate" text,
+    "LenderYield" text,
+    "EstimatedEffectiveYield" text,
+    "EstimatedLoss" text,
+    "EstimatedReturn" text,
+    "ProsperRating (numeric)" text,
+    "ProsperRating (Alpha)" text,
+    "ProsperScore" text,
+    "ListingCategory (numeric)" text,
+    "BorrowerState" text,
+    "Occupation" text,
+    "EmploymentStatus" text,
+    "EmploymentStatusDuration" text,
+    "IsBorrowerHomeowner" text,
+    "CurrentlyInGroup" text,
+    "GroupKey" text,
+    "DateCreditPulled" text,
+    "CreditScoreRangeLower" text,
+    "CreditScoreRangeUpper" text,
+    "FirstRecordedCreditLine" text,
+    "CurrentCreditLines" text,
+    "OpenCreditLines" text,
+    "TotalCreditLinespast7years" text,
+    "OpenRevolvingAccounts" text,
+    "OpenRevolvingMonthlyPayment" text,
+    "InquiriesLast6Months" text,
+    "TotalInquiries" text,
+    "CurrentDelinquencies" text,
+    "AmountDelinquent" text,
+    "DelinquenciesLast7Years" text,
+    "PublicRecordsLast10Years" text,
+    "PublicRecordsLast12Months" text,
+    "RevolvingCreditBalance" text,
+    "BankcardUtilization" text,
+    "AvailableBankcardCredit" text,
+    "TotalTrades" text,
+    "TradesNeverDelinquent (percentage)" text,
+    "TradesOpenedLast6Months" text,
+    "DebtToIncomeRatio" text,
+    "IncomeRange" text,
+    "IncomeVerifiable" text,
+    "StatedMonthlyIncome" text,
+    "LoanKey" text,
+    "TotalProsperLoans" text,
+    "TotalProsperPaymentsBilled" text,
+    "OnTimeProsperPayments" text,
+    "ProsperPaymentsLessThanOneMonthLate" text,
+    "ProsperPaymentsOneMonthPlusLate" text,
+    "ProsperPrincipalBorrowed" text,
+    "ProsperPrincipalOutstanding" text,
+    "ScorexChangeAtTimeOfListing" text,
+    "LoanCurrentDaysDelinquent" text,
+    "LoanFirstDefaultedCycleNumber" text,
+    "LoanMonthsSinceOrigination" text,
+    "LoanNumber" text,
+    "LoanOriginalAmount" text,
+    "LoanOriginationDate" text,
+    "LoanOriginationQuarter" text,
+    "MemberKey" text,
+    "MonthlyLoanPayment" text,
+    "LP_CustomerPayments" text,
+    "LP_CustomerPrincipalPayments" text,
+    "LP_InterestandFees" text,
+    "LP_ServiceFees" text,
+    "LP_CollectionFees" text,
+    "LP_GrossPrincipalLoss" text,
+    "LP_NetPrincipalLoss" text,
+    "LP_NonPrincipalRecoverypayments" text,
+    "PercentFunded" text,
+    "Recommendations" text,
+    "InvestmentFromFriendsCount" text,
+    "InvestmentFromFriendsAmount" text,
+    "Investors" text
+);
+
+
+--
+-- TOC entry 220 (class 1259 OID 50883)
+-- Name: prosper_typed_row_id_seq; Type: SEQUENCE; Schema: prosper; Owner: -
+--
+
+ALTER TABLE prosper.prosper_typed ALTER COLUMN row_id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME prosper.prosper_typed_row_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- TOC entry 227 (class 1259 OID 50929)
+-- Name: v_apr_by_credit_grade; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_apr_by_credit_grade AS
+ SELECT credit_grade,
+    count(borrower_apr) AS n,
+    avg(borrower_apr) AS mean_apr,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY borrower_apr) AS median_apr,
+    stddev_pop(borrower_apr) AS std_apr
+   FROM prosper.prosper_typed
+  GROUP BY credit_grade
+  ORDER BY credit_grade;
+
+
+--
+-- TOC entry 229 (class 1259 OID 50939)
+-- Name: v_apr_by_status; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_apr_by_status AS
+ SELECT loan_status,
+    count(borrower_apr) AS n,
+    avg(borrower_apr) AS mean_apr,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY borrower_apr) AS median_apr
+   FROM prosper.prosper_typed
+  GROUP BY loan_status
+  ORDER BY (count(borrower_apr)) DESC;
+
+
+--
+-- TOC entry 228 (class 1259 OID 50934)
+-- Name: v_apr_by_term; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_apr_by_term AS
+ SELECT term_months,
+    count(borrower_apr) AS n,
+    avg(borrower_apr) AS mean_apr,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY borrower_apr) AS median_apr,
+    stddev_pop(borrower_apr) AS std_apr
+   FROM prosper.prosper_typed
+  GROUP BY term_months
+  ORDER BY term_months;
+
+
+--
+-- TOC entry 224 (class 1259 OID 50913)
+-- Name: v_counts_credit_grade; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_counts_credit_grade AS
+ SELECT COALESCE(credit_grade, '(missing)'::text) AS credit_grade,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER ()), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY COALESCE(credit_grade, '(missing)'::text)
+  ORDER BY COALESCE(credit_grade, '(missing)'::text);
+
+
+--
+-- TOC entry 226 (class 1259 OID 50923)
+-- Name: v_counts_flags; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_counts_flags AS
+ SELECT 'income_verifiable'::text AS flag,
+    (prosper_typed.income_verifiable)::text AS value,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER (PARTITION BY 'income_verifiable'::text)), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY 'income_verifiable'::text, ((prosper_typed.income_verifiable)::text)
+UNION ALL
+ SELECT 'is_homeowner'::text AS flag,
+    (prosper_typed.is_homeowner)::text AS value,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER (PARTITION BY 'is_homeowner'::text)), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY 'is_homeowner'::text, ((prosper_typed.is_homeowner)::text)
+  ORDER BY 1, 2;
+
+
+--
+-- TOC entry 222 (class 1259 OID 50903)
+-- Name: v_counts_loan_status; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_counts_loan_status AS
+ SELECT COALESCE(loan_status, '(missing)'::text) AS loan_status,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER ()), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY COALESCE(loan_status, '(missing)'::text)
+  ORDER BY (count(*)) DESC;
+
+
+--
+-- TOC entry 225 (class 1259 OID 50918)
+-- Name: v_counts_rating_alpha; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_counts_rating_alpha AS
+ SELECT COALESCE(prosper_rating_alpha, '(missing)'::text) AS rating_alpha,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER ()), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY COALESCE(prosper_rating_alpha, '(missing)'::text)
+  ORDER BY COALESCE(prosper_rating_alpha, '(missing)'::text);
+
+
+--
+-- TOC entry 223 (class 1259 OID 50908)
+-- Name: v_counts_term; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_counts_term AS
+ SELECT term_months,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER ()), 2) AS pct
+   FROM prosper.prosper_typed
+  GROUP BY term_months
+  ORDER BY term_months;
+
+
+--
+-- TOC entry 221 (class 1259 OID 50898)
+-- Name: v_desc_numeric; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_desc_numeric AS
+ WITH base AS (
+         SELECT prosper_typed.listing_key,
+            prosper_typed.listing_number,
+            prosper_typed.listing_created_at,
+            prosper_typed.closed_date,
+            prosper_typed.term_months,
+            prosper_typed.loan_status,
+            prosper_typed.credit_grade,
+            prosper_typed.prosper_rating_alpha,
+            prosper_typed.prosper_rating_num,
+            prosper_typed.prosper_score,
+            prosper_typed.borrower_apr,
+            prosper_typed.borrower_rate,
+            prosper_typed.lender_yield,
+            prosper_typed.est_effective_yield,
+            prosper_typed.est_loss,
+            prosper_typed.est_return,
+            prosper_typed.borrower_state,
+            prosper_typed.occupation,
+            prosper_typed.employment_status,
+            prosper_typed.employment_status_months,
+            prosper_typed.is_homeowner,
+            prosper_typed.currently_in_group,
+            prosper_typed.group_key,
+            prosper_typed.date_credit_pulled,
+            prosper_typed.fico_lower,
+            prosper_typed.fico_upper,
+            prosper_typed.first_recorded_credit_line,
+            prosper_typed.current_credit_lines,
+            prosper_typed.open_credit_lines,
+            prosper_typed.total_credit_lines_past_7y,
+            prosper_typed.open_revolving_accounts,
+            prosper_typed.open_revolving_monthly_payment,
+            prosper_typed.inquiries_last_6m,
+            prosper_typed.total_inquiries,
+            prosper_typed.current_delinquencies,
+            prosper_typed.amount_delinquent,
+            prosper_typed.delinquencies_last_7y,
+            prosper_typed.public_records_last_10y,
+            prosper_typed.public_records_last_12m,
+            prosper_typed.revolving_credit_balance,
+            prosper_typed.bankcard_utilization_pct,
+            prosper_typed.available_bankcard_credit,
+            prosper_typed.total_trades,
+            prosper_typed.trades_never_delinquent_pct,
+            prosper_typed.trades_opened_last_6m,
+            prosper_typed.dti_ratio,
+            prosper_typed.income_range_raw,
+            prosper_typed.income_verifiable,
+            prosper_typed.stated_monthly_income,
+            prosper_typed.loan_key,
+            prosper_typed.listing_category_id,
+            prosper_typed.fico_mid,
+            prosper_typed.listing_month,
+            prosper_typed.row_id
+           FROM prosper.prosper_typed
+        )
+ SELECT 'borrower_apr'::text AS metric,
+    count(base.borrower_apr) AS n_nonnull,
+    (count(*) - count(base.borrower_apr)) AS n_missing,
+    avg(base.borrower_apr) AS mean,
+    percentile_disc((0.50)::double precision) WITHIN GROUP (ORDER BY base.borrower_apr) AS median,
+    stddev_pop(base.borrower_apr) AS stddev,
+    min(base.borrower_apr) AS min,
+    max(base.borrower_apr) AS max,
+    (max(base.borrower_apr) - min(base.borrower_apr)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.borrower_apr) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.borrower_apr) AS p75
+   FROM base
+  WHERE (base.borrower_apr IS NOT NULL)
+UNION ALL
+ SELECT 'borrower_rate'::text AS metric,
+    count(base.borrower_rate) AS n_nonnull,
+    (count(*) - count(base.borrower_rate)) AS n_missing,
+    avg(base.borrower_rate) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.borrower_rate) AS median,
+    stddev_pop(base.borrower_rate) AS stddev,
+    min(base.borrower_rate) AS min,
+    max(base.borrower_rate) AS max,
+    (max(base.borrower_rate) - min(base.borrower_rate)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.borrower_rate) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.borrower_rate) AS p75
+   FROM base
+  WHERE (base.borrower_rate IS NOT NULL)
+UNION ALL
+ SELECT 'lender_yield'::text AS metric,
+    count(base.lender_yield) AS n_nonnull,
+    (count(*) - count(base.lender_yield)) AS n_missing,
+    avg(base.lender_yield) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.lender_yield) AS median,
+    stddev_pop(base.lender_yield) AS stddev,
+    min(base.lender_yield) AS min,
+    max(base.lender_yield) AS max,
+    (max(base.lender_yield) - min(base.lender_yield)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.lender_yield) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.lender_yield) AS p75
+   FROM base
+  WHERE (base.lender_yield IS NOT NULL)
+UNION ALL
+ SELECT 'prosper_rating_num'::text AS metric,
+    count(base.prosper_rating_num) AS n_nonnull,
+    (count(*) - count(base.prosper_rating_num)) AS n_missing,
+    avg(base.prosper_rating_num) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.prosper_rating_num) AS median,
+    stddev_pop(base.prosper_rating_num) AS stddev,
+    min(base.prosper_rating_num) AS min,
+    max(base.prosper_rating_num) AS max,
+    (max(base.prosper_rating_num) - min(base.prosper_rating_num)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.prosper_rating_num) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.prosper_rating_num) AS p75
+   FROM base
+  WHERE (base.prosper_rating_num IS NOT NULL)
+UNION ALL
+ SELECT 'prosper_score'::text AS metric,
+    count(base.prosper_score) AS n_nonnull,
+    (count(*) - count(base.prosper_score)) AS n_missing,
+    avg(base.prosper_score) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.prosper_score) AS median,
+    stddev_pop(base.prosper_score) AS stddev,
+    min(base.prosper_score) AS min,
+    max(base.prosper_score) AS max,
+    (max(base.prosper_score) - min(base.prosper_score)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.prosper_score) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.prosper_score) AS p75
+   FROM base
+  WHERE (base.prosper_score IS NOT NULL)
+UNION ALL
+ SELECT 'dti_ratio'::text AS metric,
+    count(base.dti_ratio) AS n_nonnull,
+    (count(*) - count(base.dti_ratio)) AS n_missing,
+    avg(base.dti_ratio) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.dti_ratio) AS median,
+    stddev_pop(base.dti_ratio) AS stddev,
+    min(base.dti_ratio) AS min,
+    max(base.dti_ratio) AS max,
+    (max(base.dti_ratio) - min(base.dti_ratio)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.dti_ratio) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.dti_ratio) AS p75
+   FROM base
+  WHERE (base.dti_ratio IS NOT NULL)
+UNION ALL
+ SELECT 'stated_monthly_income'::text AS metric,
+    count(base.stated_monthly_income) AS n_nonnull,
+    (count(*) - count(base.stated_monthly_income)) AS n_missing,
+    avg(base.stated_monthly_income) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.stated_monthly_income) AS median,
+    stddev_pop(base.stated_monthly_income) AS stddev,
+    min(base.stated_monthly_income) AS min,
+    max(base.stated_monthly_income) AS max,
+    (max(base.stated_monthly_income) - min(base.stated_monthly_income)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.stated_monthly_income) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.stated_monthly_income) AS p75
+   FROM base
+  WHERE (base.stated_monthly_income IS NOT NULL)
+UNION ALL
+ SELECT 'term_months'::text AS metric,
+    count(base.term_months) AS n_nonnull,
+    (count(*) - count(base.term_months)) AS n_missing,
+    avg(base.term_months) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.term_months) AS median,
+    stddev_pop(base.term_months) AS stddev,
+    min(base.term_months) AS min,
+    max(base.term_months) AS max,
+    (max(base.term_months) - min(base.term_months)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.term_months) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.term_months) AS p75
+   FROM base
+  WHERE (base.term_months IS NOT NULL)
+UNION ALL
+ SELECT 'fico_mid'::text AS metric,
+    count(base.fico_mid) AS n_nonnull,
+    (count(*) - count(base.fico_mid)) AS n_missing,
+    avg(base.fico_mid) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.fico_mid) AS median,
+    stddev_pop(base.fico_mid) AS stddev,
+    min(base.fico_mid) AS min,
+    max(base.fico_mid) AS max,
+    (max(base.fico_mid) - min(base.fico_mid)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.fico_mid) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.fico_mid) AS p75
+   FROM base
+  WHERE (base.fico_mid IS NOT NULL)
+UNION ALL
+ SELECT 'open_revolving_monthly_payment'::text AS metric,
+    count(base.open_revolving_monthly_payment) AS n_nonnull,
+    (count(*) - count(base.open_revolving_monthly_payment)) AS n_missing,
+    avg(base.open_revolving_monthly_payment) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.open_revolving_monthly_payment) AS median,
+    stddev_pop(base.open_revolving_monthly_payment) AS stddev,
+    min(base.open_revolving_monthly_payment) AS min,
+    max(base.open_revolving_monthly_payment) AS max,
+    (max(base.open_revolving_monthly_payment) - min(base.open_revolving_monthly_payment)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.open_revolving_monthly_payment) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.open_revolving_monthly_payment) AS p75
+   FROM base
+  WHERE (base.open_revolving_monthly_payment IS NOT NULL)
+UNION ALL
+ SELECT 'revolving_credit_balance'::text AS metric,
+    count(base.revolving_credit_balance) AS n_nonnull,
+    (count(*) - count(base.revolving_credit_balance)) AS n_missing,
+    avg(base.revolving_credit_balance) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.revolving_credit_balance) AS median,
+    stddev_pop(base.revolving_credit_balance) AS stddev,
+    min(base.revolving_credit_balance) AS min,
+    max(base.revolving_credit_balance) AS max,
+    (max(base.revolving_credit_balance) - min(base.revolving_credit_balance)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.revolving_credit_balance) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.revolving_credit_balance) AS p75
+   FROM base
+  WHERE (base.revolving_credit_balance IS NOT NULL)
+UNION ALL
+ SELECT 'available_bankcard_credit'::text AS metric,
+    count(base.available_bankcard_credit) AS n_nonnull,
+    (count(*) - count(base.available_bankcard_credit)) AS n_missing,
+    avg(base.available_bankcard_credit) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.available_bankcard_credit) AS median,
+    stddev_pop(base.available_bankcard_credit) AS stddev,
+    min(base.available_bankcard_credit) AS min,
+    max(base.available_bankcard_credit) AS max,
+    (max(base.available_bankcard_credit) - min(base.available_bankcard_credit)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.available_bankcard_credit) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.available_bankcard_credit) AS p75
+   FROM base
+  WHERE (base.available_bankcard_credit IS NOT NULL)
+UNION ALL
+ SELECT 'bankcard_utilization_pct'::text AS metric,
+    count(base.bankcard_utilization_pct) AS n_nonnull,
+    (count(*) - count(base.bankcard_utilization_pct)) AS n_missing,
+    avg(base.bankcard_utilization_pct) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.bankcard_utilization_pct) AS median,
+    stddev_pop(base.bankcard_utilization_pct) AS stddev,
+    min(base.bankcard_utilization_pct) AS min,
+    max(base.bankcard_utilization_pct) AS max,
+    (max(base.bankcard_utilization_pct) - min(base.bankcard_utilization_pct)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.bankcard_utilization_pct) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.bankcard_utilization_pct) AS p75
+   FROM base
+  WHERE (base.bankcard_utilization_pct IS NOT NULL)
+UNION ALL
+ SELECT 'amount_delinquent'::text AS metric,
+    count(base.amount_delinquent) AS n_nonnull,
+    (count(*) - count(base.amount_delinquent)) AS n_missing,
+    avg(base.amount_delinquent) AS mean,
+    percentile_disc((0.5)::double precision) WITHIN GROUP (ORDER BY base.amount_delinquent) AS median,
+    stddev_pop(base.amount_delinquent) AS stddev,
+    min(base.amount_delinquent) AS min,
+    max(base.amount_delinquent) AS max,
+    (max(base.amount_delinquent) - min(base.amount_delinquent)) AS range,
+    percentile_disc((0.25)::double precision) WITHIN GROUP (ORDER BY base.amount_delinquent) AS p25,
+    percentile_disc((0.75)::double precision) WITHIN GROUP (ORDER BY base.amount_delinquent) AS p75
+   FROM base
+  WHERE (base.amount_delinquent IS NOT NULL);
+
+
+--
+-- TOC entry 232 (class 1259 OID 59041)
+-- Name: v_field_catalog; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_field_catalog AS
+ SELECT column_name AS field_name,
+    data_type,
+        CASE
+            WHEN ((data_type)::text = ANY ((ARRAY['smallint'::character varying, 'integer'::character varying, 'bigint'::character varying, 'numeric'::character varying, 'real'::character varying, 'double precision'::character varying, 'decimal'::character varying, 'date'::character varying, 'timestamp without time zone'::character varying, 'timestamp with time zone'::character varying])::text[])) THEN 'Measure'::text
+            ELSE 'Dimension'::text
+        END AS role,
+        CASE
+            WHEN ((column_name)::name = 'default_flag'::name) THEN false
+            ELSE true
+        END AS is_preorigination_safe
+   FROM information_schema.columns c
+  WHERE (((table_schema)::name = 'prosper'::name) AND ((table_name)::name = 'prosper_preorig'::name))
+  ORDER BY column_name;
+
+
+--
+-- TOC entry 238 (class 1259 OID 59276)
+-- Name: v_partition_default_rate; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_partition_default_rate AS
+ SELECT part,
+    count(*) AS n,
+    round((avg((default_flag)::numeric) * (100)::numeric), 2) AS default_rate_pct
+   FROM prosper.mart_model_v1_part
+  GROUP BY part
+  ORDER BY part;
+
+
+--
+-- TOC entry 237 (class 1259 OID 59271)
+-- Name: v_partition_summary; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_partition_summary AS
+ SELECT part,
+    count(*) AS n,
+    round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER ()), 2) AS pct
+   FROM prosper.mart_model_v1_part
+  GROUP BY part
+  ORDER BY part;
+
+
+--
+-- TOC entry 239 (class 1259 OID 59281)
+-- Name: v_target_rate_by_grade; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_target_rate_by_grade AS
+ SELECT credit_grade,
+    min(grade_order) AS grade_order,
+    count(*) AS n,
+    round((avg((default_flag)::numeric) * (100)::numeric), 2) AS default_rate_pct
+   FROM prosper.mart_model_v1_part
+  GROUP BY credit_grade
+  ORDER BY (min(grade_order));
+
+
+--
+-- TOC entry 240 (class 1259 OID 59286)
+-- Name: v_target_rate_top_states; Type: VIEW; Schema: prosper; Owner: -
+--
+
+CREATE VIEW prosper.v_target_rate_top_states AS
+ WITH s AS (
+         SELECT mart_model_v1_part.borrower_state,
+            count(*) AS n,
+            round((avg((mart_model_v1_part.default_flag)::numeric) * (100)::numeric), 2) AS default_rate_pct
+           FROM prosper.mart_model_v1_part
+          GROUP BY mart_model_v1_part.borrower_state
+        )
+ SELECT borrower_state,
+    n,
+    default_rate_pct
+   FROM s
+  ORDER BY n DESC
+ LIMIT 15;
+
+
+--
+-- TOC entry 4832 (class 2606 OID 50885)
+-- Name: prosper_typed prosper_typed_pkey; Type: CONSTRAINT; Schema: prosper; Owner: -
+--
+
+ALTER TABLE ONLY prosper.prosper_typed
+    ADD CONSTRAINT prosper_typed_pkey PRIMARY KEY (row_id);
+
+
+--
+-- TOC entry 4838 (class 1259 OID 59242)
+-- Name: idx_key_buckets_key; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_key_buckets_key ON prosper.mart_key_buckets USING btree (listing_key);
+
+
+--
+-- TOC entry 4835 (class 1259 OID 59103)
+-- Name: idx_mart_v1_credit_grade; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX idx_mart_v1_credit_grade ON prosper.mart_model_v1 USING btree (credit_grade);
+
+
+--
+-- TOC entry 4836 (class 1259 OID 59102)
+-- Name: idx_mart_v1_default_flag; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX idx_mart_v1_default_flag ON prosper.mart_model_v1 USING btree (default_flag);
+
+
+--
+-- TOC entry 4837 (class 1259 OID 59104)
+-- Name: idx_mart_v1_term_months; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX idx_mart_v1_term_months ON prosper.mart_model_v1 USING btree (term_months);
+
+
+--
+-- TOC entry 4839 (class 1259 OID 59266)
+-- Name: idx_split_bucket; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX idx_split_bucket ON prosper.mart_model_v1_split USING btree (bucket);
+
+
+--
+-- TOC entry 4827 (class 1259 OID 50895)
+-- Name: prosper_typed_credit_grade_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_credit_grade_idx ON prosper.prosper_typed USING btree (credit_grade);
+
+
+--
+-- TOC entry 4828 (class 1259 OID 50892)
+-- Name: prosper_typed_listing_number_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_listing_number_idx ON prosper.prosper_typed USING btree (listing_number);
+
+
+--
+-- TOC entry 4829 (class 1259 OID 50893)
+-- Name: prosper_typed_loan_status_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_loan_status_idx ON prosper.prosper_typed USING btree (loan_status);
+
+
+--
+-- TOC entry 4830 (class 1259 OID 50897)
+-- Name: prosper_typed_month_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_month_idx ON prosper.prosper_typed USING btree (listing_month);
+
+
+--
+-- TOC entry 4833 (class 1259 OID 50896)
+-- Name: prosper_typed_state_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_state_idx ON prosper.prosper_typed USING btree (borrower_state);
+
+
+--
+-- TOC entry 4834 (class 1259 OID 50894)
+-- Name: prosper_typed_term_idx; Type: INDEX; Schema: prosper; Owner: -
+--
+
+CREATE INDEX prosper_typed_term_idx ON prosper.prosper_typed USING btree (term_months);
+
+
+-- Completed on 2025-10-05 09:09:29
+
+--
+-- PostgreSQL database dump complete
+--
+
